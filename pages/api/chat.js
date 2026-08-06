@@ -8,12 +8,16 @@ export default async function handler(req, res) {
   const apiKey = process.env.OPENAI_API_KEY
   const model = process.env.OPENAI_MODEL || 'gpt-4'
 
-  // MODE MOCK : si la clé manque, répondre avec un texte factice pour tester l'UI.
+  // Si la clé manque : en dev on renvoie un mock pour tester l'UI, sinon erreur 500 en prod
   if (!apiKey) {
-    console.warn('OPENAI_API_KEY not set — returning mock reply for development/testing.')
-    const lastUser = (messages && messages.length) ? messages[messages.length - 1].content : 'Bonjour'
-    const mockReply = `Réponse factice (mock) : j'ai bien reçu ton message "${String(lastUser).slice(0,200)}". Configure OPENAI_API_KEY pour utiliser l'API réelle.`
-    return res.status(200).json({ reply: mockReply })
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('OPENAI_API_KEY not set — returning mock reply for development/testing.')
+      const lastUser = (messages && messages.length) ? messages[messages.length - 1].content : 'Bonjour'
+      const mockReply = `Réponse factice (mock) : j'ai bien reçu ton message "${String(lastUser).slice(0,200)}". Configure OPENAI_API_KEY pour utiliser l'API réelle.`
+      return res.status(200).json({ reply: mockReply })
+    }
+
+    return res.status(500).json({ error: 'OPENAI_API_KEY not set on server' })
   }
 
   try {
